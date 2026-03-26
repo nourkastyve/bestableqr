@@ -1,0 +1,133 @@
+// ============================================================
+// firestore.rules — Règles de sécurité Firestore (production)
+//
+// À déployer avec :  firebase deploy --only firestore:rules
+// ============================================================
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ──────────────────────────────────────────────────────────
+    // HELPERS — fonctions réutilisables
+    // ──────────────────────────────────────────────────────────
+
+    // L'utilisateur est authentifié
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // L'utilisateur est propriétaire de la ressource
+    function isOwner(uid) {
+      return isAuth() && request.auth.uid == uid;
+    }
+
+    // Champs autorisés dans la mise à jour (aucun champ inattendu)
+    function hasOnly(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Champs obligatoires présents
+    function hasAll(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Taille d'une chaîne comprise entre min et max
+    function strLen(field, min, max) {
+      return request.resource.data[field] is string
+        && request.resource.data[field].size() >= min
+        && request.resource.data[field].size() <= max;
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION : users
+    // ──────────────────────────────────────────────────────────
+    match /users/{userId} {
+
+      // Lecture : seulement son propre profil
+      allow read: if isOwner(userId);
+
+      // Création : lors de l'inscription — champs validés
+      allow create: if isOwner(userId)
+        && hasAll(['name', 'email', 'role', 'createdAt'])
+        && hasOnly(['name', 'email', 'role', 'createdAt'])
+        && strLen('name', 1, 100)
+        && strLen('email', 5, 200)
+        && request.resource.data.role in ['restaurateur', 'client'];
+
+      // Mise à jour : uniquement son propre profil, champs limités
+      allow update: if isOwner(userId)
+        && hasOnly(['name', 'email'])
+        && strLen('name', 1, 100);
+
+      // Suppression : interdite (gérer côté admin SDK si besoin)
+      allow delete: if false;
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION : restaurants
+    // ──────────────────────────────────────────────────────────
+    match /restaurants/{restaurantId} {
+
+      // ── Lecture publique (menus consultables sans compte) ──
+      allow read: if true;
+
+      // ── Création : restaurateur crée SA PROPRE fiche ───────
+      allow create: if isOwner(restaurantId)
+        && hasAll(['name', 'ownerId', 'likes', 'menu', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.likes == 0
+        && request.resource.data.menu is list
+        && request.resource.data.menu.size() == 0;
+
+      // ── Mise à jour : deux chemins distincts ───────────────
+
+      // 1. Le PROPRIÉTAIRE modifie sa fiche (infos + menu)
+      allow update: if isOwner(restaurantId)
+        && request.resource.data.ownerId == restaurantId
+        // Empêche le propriétaire de manipuler ses propres likes
+        && request.resource.data.likes == resource.data.likes
+        // Validation du menu (tableau, max 200 plats)
+        && request.resource.data.menu is list
+        && request.resource.data.menu.size() <= 200
+        // Validation des champs texte
+        && (!('name'        in request.resource.data) || strLen('name',        0, 200))
+        && (!('address'     in request.resource.data) || strLen('address',     0, 300))
+        && (!('city'        in request.resource.data) || strLen('city',        0, 100))
+        && (!('description' in request.resource.data) || strLen('description', 0, 1000))
+        && (!('imageUrl'    in request.resource.data) || strLen('imageUrl',    0, 500));
+
+      // 2. Un UTILISATEUR CONNECTÉ like le restaurant
+      allow update: if isAuth()
+        && request.auth.uid != restaurantId  // le proprio ne peut pas liker son propre resto
+        // Seuls les champs likes et likedUsers changent
+        && hasOnly(['likes', 'likedUsers', 'name', 'address', 'city',
+                    'description', 'imageUrl', 'ownerId', 'menu',
+                    'likedDishes', 'createdAt'])
+        // Le like ne peut qu'augmenter de 1
+        && request.resource.data.likes == resource.data.likes + 1
+        // L'utilisateur n'a pas déjà liké
+        && !(request.auth.uid in resource.data.get('likedUsers', []))
+        // L'utilisateur s'ajoute lui-même dans la liste
+        && request.auth.uid in request.resource.data.likedUsers
+        // Aucun autre champ sensible ne change
+        && request.resource.data.menu == resource.data.menu
+        && request.resource.data.ownerId == resource.data.ownerId;
+
+      // 3. Un UTILISATEUR CONNECTÉ like un plat
+      allow update: if isAuth()
+        && request.auth.uid != restaurantId
+        // Seuls menu et likedDishes changent
+        && request.resource.data.likes == resource.data.likes
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.menu is list
+        && request.resource.data.menu.size() == resource.data.menu.size();
+
+      // ── Suppression : uniquement le propriétaire ───────────
+      allow delete: if isOwner(restaurantId);
+    }
+
+  }
+}

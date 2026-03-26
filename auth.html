@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TableQR — Connexion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+
+<!-- ═══ PANNEAU GAUCHE (branding) ════════════════════════════ -->
+<div class="auth-left">
+  <a href="index.html" class="auth-brand">Table<span>QR</span></a>
+  <div class="auth-left-content">
+    <h2 id="heroTitle">Bon retour parmi nous</h2>
+    <p  id="heroSub">Accédez à votre espace restaurateur</p>
+    <div class="auth-features">
+      <div class="auth-feature"><span class="feature-icon">📱</span> Menu digital instantané</div>
+      <div class="auth-feature"><span class="feature-icon">📊</span> Dashboard en temps réel</div>
+      <div class="auth-feature"><span class="feature-icon">❤️</span> Preuve sociale communauté</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PANNEAU DROIT (formulaires) ══════════════════════════ -->
+<div class="auth-right">
+  <div class="auth-card">
+
+    <!-- Onglets Connexion / Inscription -->
+    <div class="auth-tabs" id="authTabs">
+      <button class="tab-btn active" data-mode="login"    onclick="setMode('login')">Connexion</button>
+      <button class="tab-btn"        data-mode="register" onclick="setMode('register')">Inscription</button>
+    </div>
+
+    <!-- ── Formulaire Connexion ───────────────────────────── -->
+    <div id="formLogin">
+      <div class="form-error" id="loginError"></div>
+
+      <div class="field">
+        <label class="field-label" for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" class="field-input"
+               placeholder="votre@email.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label class="field-label" for="loginPass">Mot de passe</label>
+        <input type="password" id="loginPass" class="field-input"
+               placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <button id="loginBtn" class="btn-submit">Se connecter</button>
+      <p class="auth-link">
+        <span class="link-text" onclick="setMode('reset')">Mot de passe oublié ?</span>
+      </p>
+    </div>
+
+    <!-- ── Formulaire Inscription ─────────────────────────── -->
+    <div id="formRegister" class="hidden">
+      <div class="form-error" id="registerError"></div>
+
+      <div class="field">
+        <label class="field-label" for="regName">Nom complet</label>
+        <input type="text" id="regName" class="field-input" placeholder="Jean Dupont">
+      </div>
+      <div class="field">
+        <label class="field-label" for="regEmail">Email</label>
+        <input type="email" id="regEmail" class="field-input" placeholder="votre@email.com">
+      </div>
+      <div class="field">
+        <label class="field-label" for="regPass">Mot de passe</label>
+        <input type="password" id="regPass" class="field-input" placeholder="Minimum 6 caractères">
+      </div>
+      <div class="field">
+        <label class="field-label" for="regRole">Vous êtes</label>
+        <select id="regRole" class="field-input">
+          <option value="restaurateur">Restaurateur — Je gère un établissement</option>
+          <option value="client">Client — Je découvre des restaurants</option>
+        </select>
+      </div>
+
+      <button id="registerBtn" class="btn-submit">Créer mon compte</button>
+    </div>
+
+    <!-- ── Formulaire Reset ───────────────────────────────── -->
+    <div id="formReset" class="hidden">
+      <p class="reset-intro">
+        Entrez votre email et nous vous enverrons un lien pour réinitialiser votre mot de passe.
+      </p>
+      <div class="form-error" id="resetError"></div>
+      <div class="form-success hidden" id="resetSuccess">
+        ✅ Email envoyé ! Vérifiez votre boîte de réception.
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="resetEmail">Email</label>
+        <input type="email" id="resetEmail" class="field-input" placeholder="votre@email.com">
+      </div>
+
+      <button id="resetBtn" class="btn-submit">Envoyer le lien</button>
+      <p class="auth-link">
+        <span class="link-text" onclick="setMode('login')">← Retour à la connexion</span>
+      </p>
+    </div>
+
+    <p class="auth-terms">En continuant, vous acceptez nos conditions d'utilisation.</p>
+  </div>
+</div>
+
+<!-- ═══ SCRIPTS ═══════════════════════════════════════════════ -->
+<script type="module">
+  import {
+    login, register, resetPassword,
+    getErrorMessage, redirectIfAuthenticated
+  } from "./js/auth.service.js";
+
+  // ── Si déjà connecté → dashboard ───────────────────────────
+  redirectIfAuthenticated("dashboard.html");
+
+  // ── Textes contextuels par mode ─────────────────────────────
+  const HERO_TEXT = {
+    login:    { title: "Bon retour parmi nous",    sub: "Accédez à votre espace restaurateur" },
+    register: { title: "Rejoignez TableQR",        sub: "Créez votre restaurant digital en quelques minutes" },
+    reset:    { title: "Récupérer mon accès",      sub: "Nous vous enverrons un lien de réinitialisation" }
+  };
+
+  let currentMode = "login";
+
+  // ── Changer de mode ─────────────────────────────────────────
+  window.setMode = function(mode) {
+    currentMode = mode;
+
+    // Formulaires
+    document.getElementById("formLogin").classList.toggle("hidden",    mode !== "login");
+    document.getElementById("formRegister").classList.toggle("hidden", mode !== "register");
+    document.getElementById("formReset").classList.toggle("hidden",    mode !== "reset");
+
+    // Onglets
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+
+    // Masquer les onglets sur l'écran reset
+    document.getElementById("authTabs").style.display = mode === "reset" ? "none" : "";
+
+    // Hero branding
+    const text = HERO_TEXT[mode];
+    document.getElementById("heroTitle").textContent = text.title;
+    document.getElementById("heroSub").textContent   = text.sub;
+
+    clearErrors();
+  };
+
+  // ── Helpers UI ─────────────────────────────────────────────
+  function setError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.toggle("hidden", !msg);
+  }
+
+  function clearErrors() {
+    ["loginError", "registerError", "resetError"].forEach(id => setError(id, ""));
+    document.getElementById("resetSuccess").classList.add("hidden");
+  }
+
+  function setLoading(btnId, loading, label) {
+    const btn = document.getElementById(btnId);
+    btn.disabled    = loading;
+    btn.textContent = loading ? "Chargement…" : label;
+  }
+
+  // ── Connexion ───────────────────────────────────────────────
+  document.getElementById("loginBtn").addEventListener("click", async () => {
+    const email = document.getElementById("loginEmail").value.trim();
+    const pass  = document.getElementById("loginPass").value;
+    if (!email || !pass) { setError("loginError", "Remplissez tous les champs."); return; }
+
+    setLoading("loginBtn", true, "Se connecter");
+    clearErrors();
+    try {
+      await login(email, pass);
+      window.location.href = "dashboard.html";
+    } catch (e) {
+      setError("loginError", getErrorMessage(e.code));
+    }
+    setLoading("loginBtn", false, "Se connecter");
+  });
+
+  // ── Inscription ─────────────────────────────────────────────
+  document.getElementById("registerBtn").addEventListener("click", async () => {
+    const name  = document.getElementById("regName").value.trim();
+    const email = document.getElementById("regEmail").value.trim();
+    const pass  = document.getElementById("regPass").value;
+    const role  = document.getElementById("regRole").value;
+
+    if (!name || !email || !pass) { setError("registerError", "Remplissez tous les champs."); return; }
+
+    setLoading("registerBtn", true, "Créer mon compte");
+    clearErrors();
+    try {
+      const { role: userRole } = await register(name, email, pass, role);
+      window.location.href = userRole === "restaurateur" ? "dashboard.html" : "index.html";
+    } catch (e) {
+      setError("registerError", getErrorMessage(e.code));
+    }
+    setLoading("registerBtn", false, "Créer mon compte");
+  });
+
+  // ── Reset password ──────────────────────────────────────────
+  document.getElementById("resetBtn").addEventListener("click", async () => {
+    const email = document.getElementById("resetEmail").value.trim();
+    if (!email) { setError("resetError", "Entrez votre email."); return; }
+
+    setLoading("resetBtn", true, "Envoyer le lien");
+    clearErrors();
+    try {
+      await resetPassword(email);
+      document.getElementById("resetSuccess").classList.remove("hidden");
+    } catch (e) {
+      setError("resetError", "Email introuvable ou invalide.");
+    }
+    setLoading("resetBtn", false, "Envoyer le lien");
+  });
+
+  // ── Touche Entrée ───────────────────────────────────────────
+  document.addEventListener("keyup", e => {
+    if (e.key !== "Enter") return;
+    if (currentMode === "login")    document.getElementById("loginBtn").click();
+    if (currentMode === "register") document.getElementById("registerBtn").click();
+    if (currentMode === "reset")    document.getElementById("resetBtn").click();
+  });
+
+  // ── Mode initial depuis l'URL (?mode=register) ───────────────
+  const params = new URLSearchParams(window.location.search);
+  const mode   = params.get("mode");
+  if (mode === "register") setMode("register");
+</script>
+
+</body>
+</html>

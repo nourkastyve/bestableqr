@@ -1,0 +1,34 @@
+type Restaurant @table {
+  name: String!
+  address: String!
+  phone: String!
+  createdAt: Timestamp!
+  website: String
+  description: String
+  logoUrl: String
+}
+
+type MenuCategory @table {
+  restaurant: Restaurant!
+  name: String!
+  position: Int!
+  description: String
+}
+
+type MenuItem @table {
+  restaurant: Restaurant!
+  category: MenuCategory!
+  name: String!
+  price: Float!
+  createdAt: Timestamp!
+  description: String
+  imageUrl: String
+}
+
+type User @table {
+  displayName: String!
+  email: String!
+  createdAt: Timestamp!
+  photoUrl: String
+  role: String
+}

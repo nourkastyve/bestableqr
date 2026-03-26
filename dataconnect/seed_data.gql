@@ -1,0 +1,75 @@
+mutation CreateSeedData @transaction @auth(level: PUBLIC, insecureReason: "This mutation is for populating initial data and can be exposed publicly for development purposes.") {
+  restaurant1: restaurant_insert(data: {
+    id: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+    name: "The Grand Bistro",
+    address: "123 Main St, Anytown",
+    phone: "555-123-4567",
+    createdAt: "2023-10-26T10:00:00Z",
+    website: "https://grandbistro.com",
+    description: "A culinary experience like no other.",
+    logoUrl: "https://example.com/grandbistro_logo.png"
+  })
+  restaurant2: restaurant_insert(data: {
+    id: "b1f0e1a1-1c2d-3e4f-5a6b-7c8d9e0f1a2b",
+    name: "Pizza Palace",
+    address: "456 Oak Ave, Villagetown",
+    phone: "555-987-6543",
+    createdAt: "2023-10-26T11:00:00Z",
+    website: "https://pizzapalace.net",
+    description: "Your favorite pizza, delivered fast!",
+    logoUrl: "https://example.com/pizzapalace_logo.png"
+  })
+
+  category1_rest1: menuCategory_insert(data: {
+    id: "c2d1e2f2-2e3f-4a5b-6c7d-8e9f0a1b2c3d",
+    restaurantId: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+    name: "Appetizers",
+    position: 1,
+    description: "Starters to whet your appetite."
+  })
+  category2_rest1: menuCategory_insert(data: {
+    id: "d3e2f3a3-3f4a-5b6c-7d8e-9f0a1b2c3d4e",
+    restaurantId: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+    name: "Main Courses",
+    position: 2,
+    description: "Our signature dishes."
+  })
+  category1_rest2: menuCategory_insert(data: {
+    id: "e4f3a4b4-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
+    restaurantId: "b1f0e1a1-1c2d-3e4f-5a6b-7c8d9e0f1a2b",
+    name: "Pizzas",
+    position: 1,
+    description: "Classic and gourmet pizzas."
+  })
+
+  menuItem1_cat1_rest1: menuItem_insert(data: {
+    id: "f5a4b5c5-5b6c-7d8e-9f0a-1b2c3d4e5f6a",
+    restaurantId: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+    categoryId: "c2d1e2f2-2e3f-4a5b-6c7d-8e9f0a1b2c3d",
+    name: "Bruschetta",
+    price: 8.99,
+    createdAt: "2023-10-26T10:30:00Z",
+    description: "Toasted bread with fresh tomatoes and basil.",
+    imageUrl: "https://example.com/bruschetta.png"
+  })
+  menuItem2_cat2_rest1: menuItem_insert(data: {
+    id: "g6b5c6d6-6c7d-8e9f-0a1b-2c3d4e5f6a7b",
+    restaurantId: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+    categoryId: "d3e2f3a3-3f4a-5b6c-7d8e-9f0a1b2c3d4e",
+    name: "Grilled Salmon",
+    price: 24.50,
+    createdAt: "2023-10-26T10:45:00Z",
+    description: "Fresh Atlantic salmon, perfectly grilled.",
+    imageUrl: "https://example.com/salmon.png"
+  })
+  menuItem1_cat1_rest2: menuItem_insert(data: {
+    id: "h7c6d7e7-7d8e-9f0a-1b2c-3d4e5f6a7b8c",
+    restaurantId: "b1f0e1a1-1c2d-3e4f-5a6b-7c8d9e0f1a2b",
+    categoryId: "e4f3a4b4-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
+    name: "Pepperoni Pizza",
+    price: 15.00,
+    createdAt: "2023-10-26T11:15:00Z",
+    description: "Classic pepperoni pizza with mozzarella.",
+    imageUrl: "https://example.com/pepperoni.png"
+  })
+}

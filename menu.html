@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu — TableQR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/menu.css">
+</head>
+<body>
+
+<!-- ═══ NAVIGATION ════════════════════════════════════════════ -->
+<nav class="topnav topnav-transparent" id="topNav">
+  <a href="index.html" class="nav-logo">Table<span>QR</span></a>
+  <div id="authArea" class="nav-auth">
+    <!-- Rempli dynamiquement -->
+  </div>
+</nav>
+
+<!-- ═══ ÉCRAN DE CHARGEMENT ══════════════════════════════════ -->
+<div id="loadingScreen" class="loading-screen">
+  <div class="loading-logo">Table<span>QR</span></div>
+  <div class="spinner"></div>
+</div>
+
+<!-- ═══ PAGE MENU ═════════════════════════════════════════════ -->
+<div id="menuPage" class="hidden">
+
+  <!-- Hero restaurant -->
+  <header class="resto-hero" id="restoHero">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <h1 id="restoName" class="resto-name">—</h1>
+      <p  id="restoAddress" class="resto-address"></p>
+      <p  id="restoDesc"    class="resto-desc"></p>
+      <div class="hero-actions">
+        <button id="likeRestoBtn" class="btn-like-resto">
+          <span id="likeHeart">🤍</span>
+          <span id="restoLikes">0</span> likes
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filtre par catégories (sticky) -->
+  <div class="cat-bar" id="catBar">
+    <div class="cat-tabs" id="catTabs">
+      <!-- Injecté dynamiquement -->
+    </div>
+  </div>
+
+  <!-- Liste des plats -->
+  <main class="menu-main">
+    <div id="menuContent">
+      <!-- Injecté dynamiquement -->
+    </div>
+  </main>
+
+</div>
+
+<!-- ═══ PROMPT CONNEXION (bottom sheet) ══════════════════════ -->
+<div id="loginPrompt" class="login-prompt hidden">
+  <div class="login-prompt-inner">
+    <p><strong>Vous aimez ?</strong> Connectez-vous pour laisser un like.</p>
+    <div class="prompt-actions">
+      <a href="auth.html" class="btn-prompt-primary">Se connecter</a>
+      <button id="closePromptBtn" class="btn-prompt-ghost">Plus tard</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST ════════════════════════════════════════════════ -->
+<div id="toastEl" class="toast" aria-live="polite"></div>
+
+<!-- ═══ SCRIPTS ═══════════════════════════════════════════════ -->
+<script type="module">
+  import { watchAuthState }               from "./js/auth.service.js";
+  import { getRestaurant, likeRestaurant, hasUserLikedRestaurant } from "./js/restaurant.service.js";
+  import {
+    getCategories, filterByCategory,
+    likeDish, hasUserLikedDish
+  }                                       from "./js/menu.service.js";
+
+  // ── État ────────────────────────────────────────────────────
+  let currentUser    = null;
+  let restaurantData = null;
+  let restaurantId   = null;
+  let likedDishes    = {};
+  let activeCategory = "all";
+
+  // ── Toast ───────────────────────────────────────────────────
+  function toast(msg, type = "success") {
+    const el = document.getElementById("toastEl");
+    el.textContent = msg;
+    el.className   = `toast toast-${type} show`;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove("show"), 3000);
+  }
+
+  // ── Auth : nav ──────────────────────────────────────────────
+  watchAuthState(user => {
+    currentUser = user;
+    const area  = document.getElementById("authArea");
+    area.innerHTML = user
+      ? `<a href="dashboard.html" class="btn-nav-sm">Dashboard</a>`
+      : `<a href="auth.html" class="btn-nav-sm">Connexion</a>
+         <a href="auth.html?mode=register" class="btn-nav-sm btn-nav-outline-sm">S'inscrire</a>`;
+  });
+
+  // ── Charger le menu ─────────────────────────────────────────
+  async function loadMenu() {
+    const params = new URLSearchParams(window.location.search);
+    restaurantId  = params.get("id");
+
+    if (!restaurantId) {
+      showError("Aucun identifiant de restaurant fourni.");
+      return;
+    }
+
+    try {
+      restaurantData = await getRestaurant(restaurantId);
+      if (!restaurantData) {
+        showError("Ce menu n'existe pas ou a été supprimé.");
+        return;
+      }
+
+      likedDishes = restaurantData.likedDishes || {};
+      renderPage();
+    } catch (e) {
+      showError("Impossible de charger le menu. Vérifiez votre connexion.");
+    }
+  }
+
+  // ── Rendu de la page ────────────────────────────────────────
+  function renderPage() {
+    document.title = `${restaurantData.name || "Menu"} — TableQR`;
+
+    // Hero
+    document.getElementById("restoName").textContent    = restaurantData.name        || "Restaurant";
+    document.getElementById("restoAddress").textContent = [restaurantData.address, restaurantData.city].filter(Boolean).join(", ");
+    document.getElementById("restoDesc").textContent    = restaurantData.description || "";
+    document.getElementById("restoLikes").textContent   = restaurantData.likes       || 0;
+
+    if (restaurantData.imageUrl) {
+      document.getElementById("restoHero").style.backgroundImage = `url('${restaurantData.imageUrl}')`;
+    }
+
+    // Like restaurant
+    if (currentUser && hasUserLikedRestaurant(restaurantData, currentUser.uid)) {
+      document.getElementById("likeHeart").textContent = "❤️";
+      document.getElementById("likeRestoBtn").classList.add("liked");
+    }
+
+    // Catégories
+    const menu       = restaurantData.menu || [];
+    const categories = getCategories(menu);
+    renderCatTabs(categories);
+    renderDishes(menu, "all");
+
+    // Afficher la page
+    document.getElementById("loadingScreen").classList.add("hidden");
+    document.getElementById("menuPage").classList.remove("hidden");
+  }
+
+  // ── Onglets catégories ───────────────────────────────────────
+  function renderCatTabs(categories) {
+    const tabs = document.getElementById("catTabs");
+    tabs.innerHTML = `<button class="cat-tab active" onclick="selectCategory('all', this)">Tout</button>` +
+      categories.map(c =>
+        `<button class="cat-tab" onclick="selectCategory('${c}', this)">${c}</button>`
+      ).join("");
+  }
+
+  // ── Rendu des plats ─────────────────────────────────────────
+  function renderDishes(menu, category) {
+    const content  = document.getElementById("menuContent");
+    const filtered = filterByCategory(menu, category);
+
+    if (filtered.length === 0) {
+      content.innerHTML = `<p class="state-empty-text">Aucun plat dans cette catégorie.</p>`;
+      return;
+    }
+
+    const catsToRender = category === "all" ? getCategories(menu) : [category];
+
+    content.innerHTML = catsToRender.map(cat => {
+      const items = filtered.filter(i => (i.category || "Plats") === cat);
+      if (items.length === 0) return "";
+      return `
+        <div class="menu-section">
+          <h2 class="menu-section-title">${cat}</h2>
+          <div class="dish-list">
+            ${items.map(item => {
+              const idx     = restaurantData.menu.indexOf(item);
+              const liked   = currentUser && hasUserLikedDish(likedDishes, idx, currentUser.uid);
+              return `
+              <div class="dish-card" style="animation-delay:${items.indexOf(item) * 0.05}s">
+                <div class="dish-body">
+                  <h3 class="dish-name">${item.name}</h3>
+                  ${item.description ? `<p class="dish-desc">${item.description}</p>` : ""}
+                  <div class="dish-footer">
+                    <span class="dish-price">${(item.price || 0).toLocaleString("fr-FR")} FCFA</span>
+                    <button class="btn-like-dish ${liked ? "liked" : ""}"
+                            id="likeBtn-${idx}"
+                            onclick="handleLikeDish(${idx})">
+                      <span class="like-heart">${liked ? "❤️" : "🤍"}</span>
+                      <span class="like-count">${item.likes || 0}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  // ── Sélectionner une catégorie ───────────────────────────────
+  window.selectCategory = function(cat, btn) {
+    document.querySelectorAll(".cat-tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    activeCategory = cat;
+    renderDishes(restaurantData.menu || [], cat);
+  };
+
+  // ── Liker le restaurant ──────────────────────────────────────
+  document.getElementById("likeRestoBtn").addEventListener("click", async () => {
+    if (!currentUser) { showLoginPrompt(); return; }
+
+    const result = await likeRestaurant(restaurantId, currentUser.uid, restaurantData);
+    if (!result.success) {
+      toast("Vous avez déjà liké ce restaurant", "info"); return;
+    }
+
+    restaurantData.likes = (restaurantData.likes || 0) + 1;
+    restaurantData.likedUsers = [...(restaurantData.likedUsers || []), currentUser.uid];
+    document.getElementById("restoLikes").textContent = restaurantData.likes;
+    document.getElementById("likeHeart").textContent  = "❤️";
+    document.getElementById("likeRestoBtn").classList.add("liked");
+    toast("Merci pour votre like ! ❤️");
+  });
+
+  // ── Liker un plat ────────────────────────────────────────────
+  window.handleLikeDish = async function(index) {
+    if (!currentUser) { showLoginPrompt(); return; }
+
+    const result = await likeDish(
+      restaurantId,
+      restaurantData.menu,
+      index,
+      currentUser.uid,
+      likedDishes
+    );
+
+    if (!result.success) {
+      toast("Vous avez déjà aimé ce plat", "info"); return;
+    }
+
+    restaurantData.menu = result.updatedMenu;
+    likedDishes         = result.updatedLikedDishes;
+
+    const btn = document.getElementById(`likeBtn-${index}`);
+    if (btn) {
+      btn.classList.add("liked");
+      btn.querySelector(".like-heart").textContent = "❤️";
+      btn.querySelector(".like-count").textContent = result.updatedMenu[index].likes;
+    }
+    toast("Plat aimé !");
+  };
+
+  // ── Login prompt ─────────────────────────────────────────────
+  function showLoginPrompt() {
+    document.getElementById("loginPrompt").classList.remove("hidden");
+  }
+
+  document.getElementById("closePromptBtn").addEventListener("click", () => {
+    document.getElementById("loginPrompt").classList.add("hidden");
+  });
+
+  // ── Erreur fatale ────────────────────────────────────────────
+  function showError(msg) {
+    document.getElementById("loadingScreen").classList.add("hidden");
+    document.body.innerHTML += `
+      <div class="error-page">
+        <div class="error-logo">Table<span>QR</span></div>
+        <p>${msg}</p>
+        <a href="index.html" class="btn-primary">← Retour à l'accueil</a>
+      </div>`;
+  }
+
+  // ── Nav transparente → opaque au scroll ─────────────────────
+  window.addEventListener("scroll", () => {
+    document.getElementById("topNav").classList.toggle("scrolled", window.scrollY > 80);
+  });
+
+  // ── Init ────────────────────────────────────────────────────
+  loadMenu();
+</script>
+
+</body>
+</html>

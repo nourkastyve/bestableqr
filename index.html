@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TableQR — Découvrez les meilleurs restaurants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+
+<!-- ═══ NAVIGATION ════════════════════════════════════════════ -->
+<nav class="topnav">
+  <a href="index.html" class="nav-logo">Table<span>QR</span></a>
+  <div id="authArea" class="nav-auth">
+    <!-- Rempli dynamiquement par auth.service.js -->
+  </div>
+</nav>
+
+<!-- ═══ HERO ══════════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <p class="hero-eyebrow">La gastronomie digitalisée</p>
+  <h1 class="hero-title">
+    Découvrez les<br><em>meilleures tables</em><br>près de vous
+  </h1>
+  <p class="hero-sub">
+    Scannez. Explorez. Savourez. Des menus interactifs pour chaque restaurant,
+    classés par la communauté.
+  </p>
+
+  <!-- Barre de recherche -->
+  <div class="search-box">
+    <div class="search-inputs">
+      <input type="text" id="searchInput" class="search-input"
+             placeholder="Restaurant, ville, adresse…" autocomplete="off">
+      <div class="search-divider"></div>
+      <input type="text" id="dishInput" class="search-input"
+             placeholder="Plat ou menu recherché…" autocomplete="off">
+    </div>
+    <button id="searchBtn" class="btn-search">Rechercher</button>
+  </div>
+
+  <!-- Tags rapides -->
+  <div class="search-tags" id="searchTags">
+    <span class="tag" data-search="Yaoundé">Yaoundé</span>
+    <span class="tag" data-search="Douala">Douala</span>
+    <span class="tag" data-dish="Pizza">Pizza</span>
+    <span class="tag" data-dish="Poulet">Poulet</span>
+    <span class="tag" data-dish="Sushi">Sushi</span>
+    <span class="tag" data-dish="Burger">Burger</span>
+  </div>
+</section>
+
+<!-- ═══ LISTE RESTAURANTS ═════════════════════════════════════ -->
+<section class="section">
+  <div class="section-header">
+    <h2 class="section-title">Restaurants populaires</h2>
+    <span class="section-subtitle" id="resultCount">Classés par likes communauté</span>
+  </div>
+  <div class="restaurant-grid" id="restaurantGrid">
+    <div class="state-loading">
+      <div class="spinner"></div>
+      <p>Chargement des restaurants…</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ════════════════════════════════════════════════ -->
+<footer class="footer">
+  <div class="footer-logo">Table<span>QR</span></div>
+  <p>La plateforme de menus digitaux nouvelle génération</p>
+  <p class="footer-copy">© 2025 TableQR — Tous droits réservés</p>
+</footer>
+
+<!-- ═══ SCRIPTS ═══════════════════════════════════════════════ -->
+<script type="module">
+  import { watchAuthState, logout } from "./js/auth.service.js";
+  import { getAllRestaurants, filterRestaurants } from "./js/restaurant.service.js";
+
+  // ── État local ──────────────────────────────────────────────
+  let allRestaurants = [];
+
+  // ── Auth : met à jour la nav ────────────────────────────────
+  watchAuthState(user => {
+    const area = document.getElementById("authArea");
+    if (user) {
+      area.innerHTML = `
+        <a href="dashboard.html" class="btn-nav">Mon Dashboard</a>
+        <button class="btn-nav-ghost" id="logoutBtn">Déconnexion</button>
+      `;
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        await logout();
+        window.location.reload();
+      });
+    } else {
+      area.innerHTML = `
+        <a href="auth.html" class="btn-nav">Connexion</a>
+        <a href="auth.html?mode=register" class="btn-nav-outline">S'inscrire</a>
+      `;
+    }
+  });
+
+  // ── Charger les restaurants ─────────────────────────────────
+  async function loadRestaurants() {
+    try {
+      allRestaurants = await getAllRestaurants();
+      renderGrid(allRestaurants);
+    } catch (e) {
+      document.getElementById("restaurantGrid").innerHTML =
+        `<p class="state-error">❌ Erreur de chargement. Vérifiez votre configuration Firebase.</p>`;
+    }
+  }
+
+  // ── Rendu de la grille ──────────────────────────────────────
+  function renderGrid(restaurants) {
+    const grid  = document.getElementById("restaurantGrid");
+    const count = document.getElementById("resultCount");
+
+    count.textContent = `${restaurants.length} établissement${restaurants.length > 1 ? "s" : ""} trouvé${restaurants.length > 1 ? "s" : ""}`;
+
+    if (restaurants.length === 0) {
+      grid.innerHTML = `<div class="state-empty"><span>🍽</span><p>Aucun restaurant trouvé</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = restaurants.map((r, i) => `
+      <article class="resto-card" style="animation-delay:${i * 0.06}s"
+               onclick="window.location='menu.html?id=${r.id}'">
+        <div class="card-rank">${i + 1}</div>
+        <div class="card-cover" style="${r.imageUrl ? `background-image:url('${r.imageUrl}')` : ""}">
+          ${!r.imageUrl ? `<span class="card-cover-icon">🍴</span>` : ""}
+        </div>
+        <div class="card-body">
+          <h3 class="card-name">${r.name || "Restaurant"}</h3>
+          <p class="card-address">📍 ${[r.address, r.city].filter(Boolean).join(", ")}</p>
+          <p class="card-desc">${(r.description || "").substring(0, 90)}${(r.description || "").length > 90 ? "…" : ""}</p>
+          <div class="card-footer">
+            <span class="card-likes">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#E05252">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+              ${r.likes || 0} likes
+            </span>
+            <span class="card-cta">Voir le menu →</span>
+          </div>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  // ── Recherche ───────────────────────────────────────────────
+  function doSearch() {
+    const search = document.getElementById("searchInput").value;
+    const dish   = document.getElementById("dishInput").value;
+    const result = filterRestaurants(allRestaurants, { search, dish });
+    renderGrid(result);
+  }
+
+  // ── Events ──────────────────────────────────────────────────
+  document.getElementById("searchBtn").addEventListener("click", doSearch);
+  document.getElementById("searchInput").addEventListener("keyup", e => e.key === "Enter" && doSearch());
+  document.getElementById("dishInput").addEventListener("keyup",  e => e.key === "Enter" && doSearch());
+
+  document.getElementById("searchTags").addEventListener("click", e => {
+    const tag = e.target.closest(".tag");
+    if (!tag) return;
+    if (tag.dataset.search) document.getElementById("searchInput").value = tag.dataset.search;
+    if (tag.dataset.dish)   document.getElementById("dishInput").value   = tag.dataset.dish;
+    doSearch();
+  });
+
+  // ── Init ────────────────────────────────────────────────────
+  loadRestaurants();
+</script>
+
+</body>
+</html>

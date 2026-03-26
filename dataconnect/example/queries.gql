@@ -1,0 +1,49 @@
+query ListAllRestaurants @auth(level: PUBLIC, insecureReason: "This operation is safe to expose to the public") {
+  restaurants {
+    id
+    name
+    address
+    phone
+    website
+    logoUrl
+  }
+}
+
+query GetRestaurantMenuCategories($restaurantId: UUID!) @auth(level: PUBLIC, insecureReason: "This operation is safe to expose to the public") {
+  menuCategories(where: {restaurantId: {eq: $restaurantId}}, orderBy: [{position: ASC}]) {
+    id
+    name
+    description
+    position
+    menuItems_on_category {
+      id
+      name
+      description
+      price
+      imageUrl
+    }
+  }
+}
+
+mutation CreateMenuItem($restaurantId: UUID!, $categoryId: UUID!, $name: String!, $price: Float!, $description: String, $imageUrl: String) @auth(level: USER, insecureReason: "This operation allows logged-in users to create menu items, but requires specific restaurant and category IDs.") {
+  menuItem_insert(data: {
+    restaurantId: $restaurantId,
+    categoryId: $categoryId,
+    name: $name,
+    price: $price,
+    description: $description,
+    imageUrl: $imageUrl,
+    createdAt_expr: "request.time"
+  }) {
+    id
+  }
+}
+
+mutation UpdateMyUserInfo($displayName: String, $photoUrl: String) @auth(level: USER, insecureReason: "This operation allows logged-in users to update their own profile information.") {
+  user_update(key: {id_expr: "auth.uid"}, data: {
+    displayName: $displayName,
+    photoUrl: $photoUrl
+  }) {
+    id
+  }
+}

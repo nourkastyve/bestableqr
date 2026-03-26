@@ -1,0 +1,212 @@
+/* ============================================================
+   menu.css — Styles de la page menu public (client)
+   ============================================================ */
+
+/* ── Nav transparente sur le hero ──────────────────────────── */
+.topnav.topnav-transparent .nav-logo { color: #fff; }
+.topnav.topnav-transparent .btn-nav-sm { color: rgba(255,255,255,0.65); }
+.topnav.topnav-transparent.scrolled .nav-logo { color: var(--black); }
+.topnav.topnav-transparent.scrolled .btn-nav-sm { color: var(--warm-gray); }
+
+/* ── Loading screen ─────────────────────────────────────────── */
+.loading-screen {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; background: var(--cream);
+}
+
+.loading-logo {
+  font-family: var(--font-display); font-size: 2rem;
+  color: var(--black); margin-bottom: 28px;
+}
+.loading-logo span { color: var(--gold); }
+
+/* ── Hero restaurant ────────────────────────────────────────── */
+.resto-hero {
+  padding-top: 60px;
+  min-height: 300px;
+  background: var(--black);
+  background-size: cover; background-position: center;
+  position: relative; overflow: hidden;
+  display: flex; align-items: flex-end;
+}
+
+.hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(10,10,10,0.92) 0%, rgba(10,10,10,0.25) 100%);
+}
+
+.hero-content {
+  position: relative; z-index: 1;
+  padding: 32px 5% 36px; width: 100%;
+}
+
+.resto-name {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 300; color: #fff; line-height: 1.1; margin-bottom: 8px;
+}
+
+.resto-address { font-size: 0.82rem; color: rgba(255,255,255,0.55); margin-bottom: 6px; }
+
+.resto-desc {
+  font-size: 0.88rem; color: rgba(255,255,255,0.4);
+  max-width: 500px; line-height: 1.7;
+}
+
+.hero-actions { margin-top: 20px; }
+
+.btn-like-resto {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+  color: #fff; padding: 9px 18px; border-radius: 30px;
+  cursor: pointer; font-family: var(--font-body); font-size: 0.85rem;
+  transition: all var(--transition); backdrop-filter: blur(8px);
+}
+.btn-like-resto:hover { background: rgba(255,255,255,0.18); }
+.btn-like-resto.liked { background: rgba(224,82,82,0.25); border-color: rgba(224,82,82,0.4); }
+
+/* ── Barre catégories (sticky) ──────────────────────────────── */
+.cat-bar {
+  position: sticky; top: 60px; z-index: 90;
+  background: rgba(245, 240, 232, 0.97); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+
+.cat-tabs {
+  display: flex; gap: 8px; overflow-x: auto;
+  scrollbar-width: none; padding: 0 5%;
+}
+.cat-tabs::-webkit-scrollbar { display: none; }
+
+.cat-tab {
+  border: 1px solid var(--border); background: transparent; color: var(--warm-gray);
+  padding: 7px 18px; border-radius: 30px; cursor: pointer; white-space: nowrap;
+  font-family: var(--font-body); font-size: 0.8rem; letter-spacing: 0.03em;
+  transition: all var(--transition); flex-shrink: 0;
+}
+.cat-tab:hover { border-color: var(--gold); color: var(--gold); }
+.cat-tab.active { background: var(--black); color: var(--cream); border-color: var(--black); }
+
+/* ── Contenu menu ───────────────────────────────────────────── */
+.menu-main { padding: 40px 5%; max-width: 860px; margin: 0 auto; }
+
+.menu-section { margin-bottom: 48px; }
+
+.menu-section-title {
+  font-family: var(--font-display); font-size: 1.35rem; font-weight: 400;
+  margin-bottom: 16px; color: var(--black);
+  display: flex; align-items: center; gap: 14px;
+}
+.menu-section-title::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+.dish-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* ── Carte plat ─────────────────────────────────────────────── */
+.dish-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+  opacity: 0; animation: slideIn 0.4s ease forwards;
+}
+.dish-card:hover {
+  border-color: var(--gold);
+  transform: translateX(4px);
+  box-shadow: 0 4px 20px rgba(201,168,76,0.1);
+}
+
+.dish-body { padding: 20px 24px; }
+
+.dish-name {
+  font-family: var(--font-display); font-size: 1.1rem; font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.dish-desc {
+  font-size: 0.82rem; color: var(--warm-gray); line-height: 1.65; margin-bottom: 14px;
+}
+
+.dish-footer {
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.dish-price {
+  font-family: var(--font-display); font-size: 1.1rem;
+  font-weight: 600; color: var(--gold);
+}
+
+.btn-like-dish {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: 1px solid var(--border);
+  padding: 6px 14px; border-radius: 20px; cursor: pointer;
+  font-family: var(--font-body); font-size: 0.8rem; color: var(--warm-gray);
+  transition: all var(--transition);
+}
+.btn-like-dish:hover { border-color: var(--error); color: var(--error); }
+.btn-like-dish.liked { border-color: var(--error); color: var(--error); background: #FFEBEB; }
+
+.state-empty-text {
+  text-align: center; padding: 48px; color: var(--warm-gray); font-size: 0.9rem;
+}
+
+/* ── Prompt connexion (bottom sheet) ────────────────────────── */
+.login-prompt {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+  background: var(--black); padding: 20px 5%;
+  border-top: 1px solid #222;
+  transform: translateY(0); transition: transform var(--transition);
+  animation: slideUp 0.3s ease;
+}
+.login-prompt.hidden { display: none; }
+
+.login-prompt-inner {
+  max-width: 860px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.login-prompt p { font-size: 0.88rem; color: rgba(255,255,255,0.65); }
+.login-prompt strong { color: #fff; }
+
+.prompt-actions { display: flex; gap: 10px; flex-shrink: 0; }
+
+.btn-prompt-primary {
+  background: var(--gold); color: var(--black);
+  padding: 9px 20px; border-radius: var(--radius-sm);
+  font-family: var(--font-body); font-size: 0.78rem;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  text-decoration: none; transition: opacity var(--transition);
+}
+.btn-prompt-primary:hover { opacity: 0.85; }
+
+.btn-prompt-ghost {
+  background: none; border: 1px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.45);
+  padding: 8px 18px; border-radius: var(--radius-sm); cursor: pointer;
+  font-family: var(--font-body); font-size: 0.78rem;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  transition: all var(--transition);
+}
+.btn-prompt-ghost:hover { border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.7); }
+
+/* ── Page d'erreur ──────────────────────────────────────────── */
+.error-page {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; gap: 16px;
+  padding: 40px;
+}
+.error-logo {
+  font-family: var(--font-display); font-size: 2rem;
+  color: var(--black);
+}
+.error-logo span { color: var(--gold); }
+.error-page p { color: var(--warm-gray); font-size: 0.9rem; }
+
+/* ── Animations ─────────────────────────────────────────────── */
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .dish-body { padding: 16px; }
+  .login-prompt-inner { flex-direction: column; text-align: center; }
+  .menu-main { padding: 28px 16px; }
+}
