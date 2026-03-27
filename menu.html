@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Menu — TableQR</title>
+<title>Menu — JeResto</title>
+<link rel="shortcut icon" href="favicon.png" type="image/x-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/main.css">
@@ -13,7 +14,7 @@
 
 <!-- ═══ NAVIGATION ════════════════════════════════════════════ -->
 <nav class="topnav topnav-transparent" id="topNav">
-  <a href="index.html" class="nav-logo">Table<span>QR</span></a>
+  <a href="index.html" class="nav-logo">Je<span>Resto</span></a>
   <div id="authArea" class="nav-auth">
     <!-- Rempli dynamiquement -->
   </div>
@@ -21,7 +22,7 @@
 
 <!-- ═══ ÉCRAN DE CHARGEMENT ══════════════════════════════════ -->
 <div id="loadingScreen" class="loading-screen">
-  <div class="loading-logo">Table<span>QR</span></div>
+  <div class="loading-logo">Je<span>Resto</span></div>
   <div class="spinner"></div>
 </div>
 
@@ -135,7 +136,7 @@
 
   // ── Rendu de la page ────────────────────────────────────────
   function renderPage() {
-    document.title = `${restaurantData.name || "Menu"} — TableQR`;
+    document.title = `${restaurantData.name || "Menu"} — JeResto`;
 
     // Hero
     document.getElementById("restoName").textContent    = restaurantData.name        || "Restaurant";

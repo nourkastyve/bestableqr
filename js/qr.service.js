@@ -4,10 +4,12 @@
 // Dépendances CDN : qrcodejs, jsPDF (chargées dans le HTML)
 // ============================================================
 
+const BRAND_NAME = "JeResto";
+const PUBLIC_BASE_URL = "https://jeresto.fun";
+
 // ─── Construire l'URL publique du menu ───────────────────────
 export function buildMenuUrl(restaurantId) {
-  const base = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, "");
-  return `${base}/menu.html?id=${restaurantId}`;
+  return `${PUBLIC_BASE_URL}/menu.html?id=${restaurantId}`;
 }
 
 // ─── Générer le QR Code dans un conteneur DOM ────────────────
@@ -66,7 +68,7 @@ export function exportToPDF(restaurantData, restaurantId, containerEl) {
   pdf.setFont("times", "bold");
   pdf.setFontSize(22);
   pdf.setTextColor(13, 13, 13);
-  pdf.text("TableQR", W / 2, 26, { align: "center" });
+  pdf.text(BRAND_NAME, W / 2, 26, { align: "center" });
 
   // ── Ligne décorative sous le logo ────────────────────────
   pdf.setLineWidth(0.3);
@@ -116,10 +118,10 @@ export function exportToPDF(restaurantData, restaurantId, containerEl) {
   pdf.setFont("times", "normal");
   pdf.setFontSize(8);
   pdf.setTextColor(201, 168, 76);
-  pdf.text("tableqr.cm", W / 2, H - 12, { align: "center" });
+  pdf.text("jeresto.fun", W / 2, H - 12, { align: "center" });
 
   // ── Téléchargement ───────────────────────────────────────
-  const filename = `tableqr-${(name).replace(/\s+/g, "-").toLowerCase()}.pdf`;
+  const filename = `jeresto-${(name).replace(/\s+/g, "-").toLowerCase()}.pdf`;
   pdf.save(filename);
 
   return filename;
