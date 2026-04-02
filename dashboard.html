@@ -120,8 +120,20 @@
           <textarea id="restoDesc" class="field-input field-textarea" placeholder="Décrivez votre restaurant, votre cuisine, votre ambiance…"></textarea>
         </div>
         <div class="field field-full">
-          <label class="field-label" for="restoImage">URL de l'image de couverture</label>
-          <input type="url" id="restoImage" class="field-input" placeholder="https://example.com/photo.jpg">
+          <label class="field-label">Image de couverture</label>
+          <div class="upload-zone" id="restoUploadZone">
+            <input type="file" id="restoImageFile" class="upload-input" accept="image/*" style="display:none;">
+            <div class="upload-placeholder">
+              <span class="upload-icon">📷</span>
+              <p>Cliquez ou glissez une image</p>
+              <small>JPEG, PNG ou WebP • Max 5 MB</small>
+            </div>
+            <div class="upload-preview hidden" id="restoImagePreview">
+              <img id="restoImagePreviewImg" src="" alt="Preview">
+              <button type="button" class="btn-remove-preview" onclick="clearRestoImage()">✕</button>
+            </div>
+          </div>
+          <div class="upload-message hidden" id="restoUploadMessage"></div>
         </div>
       </div>
       <div class="form-error hidden" id="restoError"></div>
@@ -202,6 +214,22 @@
         <label class="field-label" for="dishDesc">Description</label>
         <textarea id="dishDesc" class="field-input field-textarea" placeholder="Description du plat…"></textarea>
       </div>
+      <div class="field field-full">
+        <label class="field-label">Photo du plat</label>
+        <div class="upload-zone" id="dishUploadZone">
+          <input type="file" id="dishImageFile" class="upload-input" accept="image/*" style="display:none;">
+          <div class="upload-placeholder">
+            <span class="upload-icon">📸</span>
+            <p>Cliquez ou glissez une image</p>
+            <small>JPEG, PNG ou WebP • Max 5 MB</small>
+          </div>
+          <div class="upload-preview hidden" id="dishImagePreview">
+            <img id="dishImagePreviewImg" src="" alt="Preview">
+            <button type="button" class="btn-remove-preview" onclick="clearDishImage()">✕</button>
+          </div>
+        </div>
+        <div class="upload-message hidden" id="dishUploadMessage"></div>
+      </div>
     </div>
     <div class="modal-actions">
       <button id="cancelDishBtn" class="btn-secondary">Annuler</button>
@@ -223,12 +251,19 @@
     getCategories, getMenuStats
   }                                         from "./js/menu.service.js";
   import { generateQRCode, exportToPDF, buildMenuUrl } from "./js/qr.service.js";
+  import {
+    uploadRestaurantImage,
+    uploadDishImage,
+    readImageAsDataURL
+  }                                         from "./js/upload.service.js";
 
   // ── État global ─────────────────────────────────────────────
   let currentUser    = null;
   let restaurantData = null;
   let menuItems      = [];
   let editingIndex   = null;
+  let restoImageURL  = null;  // URL uploadée du restaurant
+  let dishImageURL   = null;  // URL uploadée du plat en cours
 
   // ── Navigation entre sections ───────────────────────────────
   window.showSection = function(id) {
@@ -264,20 +299,155 @@
     document.getElementById("restoCity").value    = restaurantData.city        || "";
     document.getElementById("restoAddress").value = restaurantData.address     || "";
     document.getElementById("restoDesc").value    = restaurantData.description || "";
-    document.getElementById("restoImage").value   = restaurantData.imageUrl    || "";
+    
+    // Afficher l'image existante si elle existe
+    if (restaurantData.logoUrl) {
+      restoImageURL = restaurantData.logoUrl;
+      showRestoImagePreview(restaurantData.logoUrl);
+    }
   }
+
+  // ── Afficher la prévisualisation image restaurant ──────────
+  async function showRestoImagePreview(url) {
+    const preview = document.getElementById("restoImagePreview");
+    const img = document.getElementById("restoImagePreviewImg");
+    img.src = url;
+    preview.classList.remove("hidden");
+    document.getElementById("restoUploadZone").querySelector(".upload-placeholder").classList.add("hidden");
+  }
+
+  // ── Effacer l'image restaurant ───────────────────────────────
+  window.clearRestoImage = function() {
+    restoImageURL = null;
+    document.getElementById("restoImageFile").value = "";
+    document.getElementById("restoImagePreview").classList.add("hidden");
+    document.getElementById("restoUploadZone").querySelector(".upload-placeholder").classList.remove("hidden");
+  };
+
+  // ── Setup drag & drop restaurant ───────────────────────────
+  function setupRestoUpload() {
+    const zone = document.getElementById("restoUploadZone");
+    const input = document.getElementById("restoImageFile");
+    const placeholder = zone.querySelector(".upload-placeholder");
+
+    // Click sur la zone
+    placeholder.addEventListener("click", () => input.click());
+
+    // Drag & drop
+    ["dragenter", "dragover", "dragleave", "drop"].forEach(event => {
+      zone.addEventListener(event, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ["dragenter", "dragover"].forEach(event => {
+      zone.addEventListener(event, () => zone.classList.add("dragover"), false);
+    });
+
+    ["dragleave", "drop"].forEach(event => {
+      zone.addEventListener(event, () => zone.classList.remove("dragover"), false);
+    });
+
+    zone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer.files;
+      if (files.length > 0) handleRestoImageSelect(files[0]);
+    });
+
+    input.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) handleRestoImageSelect(e.target.files[0]);
+    });
+  }
+
+  // ── Traiter la sélection image restaurant ────────────────
+  async function handleRestoImageSelect(file) {
+    const dataUrl = await readImageAsDataURL(file);
+    await showRestoImagePreview(dataUrl);
+    restoImageURL = file; // Stocker le fichier pour l'upload lors de la sauvegarde
+  }
+
+  // ── Setup drag & drop plat ────────────────────────────────
+  function setupDishUpload() {
+    const zone = document.getElementById("dishUploadZone");
+    const input = document.getElementById("dishImageFile");
+    const placeholder = zone.querySelector(".upload-placeholder");
+
+    placeholder.addEventListener("click", () => input.click());
+
+    ["dragenter", "dragover", "dragleave", "drop"].forEach(event => {
+      zone.addEventListener(event, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ["dragenter", "dragover"].forEach(event => {
+      zone.addEventListener(event, () => zone.classList.add("dragover"), false);
+    });
+
+    ["dragleave", "drop"].forEach(event => {
+      zone.addEventListener(event, () => zone.classList.remove("dragover"), false);
+    });
+
+    zone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer.files;
+      if (files.length > 0) handleDishImageSelect(files[0]);
+    });
+
+    input.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) handleDishImageSelect(e.target.files[0]);
+    });
+  }
+
+  // ── Traiter la sélection image plat ──────────────────────
+  async function handleDishImageSelect(file) {
+    const dataUrl = await readImageAsDataURL(file);
+    const preview = document.getElementById("dishImagePreview");
+    const img = document.getElementById("dishImagePreviewImg");
+    img.src = dataUrl;
+    preview.classList.remove("hidden");
+    document.getElementById("dishUploadZone").querySelector(".upload-placeholder").classList.add("hidden");
+    dishImageURL = file; // Stocker le fichier pour l'upload lors de la sauvegarde
+  }
+
+  // ── Effacer l'image plat ──────────────────────────────────
+  window.clearDishImage = function() {
+    dishImageURL = null;
+    document.getElementById("dishImageFile").value = "";
+    document.getElementById("dishImagePreview").classList.add("hidden");
+    document.getElementById("dishUploadZone").querySelector(".upload-placeholder").classList.remove("hidden");
+  };
 
   // ── Sauvegarder la fiche restaurant ─────────────────────────
   async function handleSaveResto() {
     const btn = document.getElementById("saveRestoBtn");
     btn.textContent = "Enregistrement…"; btn.disabled = true;
 
+    let logoUrl = restaurantData.logoUrl || null;
+
+    // Upload l'image si un fichier est sélectionné
+    if (restoImageURL && typeof restoImageURL !== "string") {
+      const result = await uploadRestaurantImage(currentUser.uid, restoImageURL);
+      if (result.success) {
+        logoUrl = result.url;
+        toast("Image uploadée !");
+      } else {
+        toast(result.error, "error");
+        btn.textContent = "Sauvegarder"; btn.disabled = false;
+        return;
+      }
+    }
+
     const data = {
       name:        document.getElementById("restoName").value.trim(),
       city:        document.getElementById("restoCity").value.trim(),
       address:     document.getElementById("restoAddress").value.trim(),
       description: document.getElementById("restoDesc").value.trim(),
-      imageUrl:    document.getElementById("restoImage").value.trim(),
+      logoUrl:     logoUrl,
       ownerId:     currentUser.uid,
       likes:       restaurantData.likes || 0,
       menu:        menuItems
@@ -286,6 +456,7 @@
     try {
       await saveRestaurant(currentUser.uid, data);
       restaurantData = { ...restaurantData, ...data };
+      restoImageURL = null; // Réinitialiser après upload
       renderQR();
       toast("Restaurant sauvegardé !");
     } catch (e) {
@@ -353,12 +524,25 @@
     document.getElementById("modalTitle").textContent = index !== null ? "Modifier le plat" : "Ajouter un plat";
     document.getElementById("dishError").classList.add("hidden");
 
+    // Réinitialiser l'upload d'image
+    clearDishImage();
+    dishImageURL = null;
+
     if (index !== null) {
       const d = menuItems[index];
       document.getElementById("dishName").value     = d.name        || "";
       document.getElementById("dishCategory").value = d.category    || "";
       document.getElementById("dishPrice").value    = d.price       || "";
       document.getElementById("dishDesc").value     = d.description || "";
+      
+      // Charger l'image existante si elle existe
+      if (d.imageUrl) {
+        const img = document.getElementById("dishImagePreviewImg");
+        img.src = d.imageUrl;
+        document.getElementById("dishImagePreview").classList.remove("hidden");
+        document.getElementById("dishUploadZone").querySelector(".upload-placeholder").classList.add("hidden");
+        dishImageURL = d.imageUrl; // Stocker l'URL existante
+      }
     } else {
       ["dishName","dishCategory","dishPrice","dishDesc"].forEach(id => {
         document.getElementById(id).value = "";
@@ -393,6 +577,26 @@
       return;
     }
 
+    // Upload l'image si un nouveau fichier est sélectionné
+    let imageUrl = null;
+    if (dishImageURL && typeof dishImageURL !== "string") {
+      const result = await uploadDishImage(currentUser.uid, dish.name, dishImageURL);
+      if (result.success) {
+        imageUrl = result.url;
+      } else {
+        const errEl = document.getElementById("dishError");
+        errEl.textContent = result.error;
+        errEl.classList.remove("hidden");
+        return;
+      }
+    } else if (typeof dishImageURL === "string") {
+      // Garder l'URL existante si pas de nouveau fichier
+      imageUrl = dishImageURL;
+    }
+
+    // Ajouter l'imageUrl au plat
+    dish.imageUrl = imageUrl;
+
     menuItems = editingIndex !== null
       ? updateDish(menuItems, editingIndex, dish)
       : addDish(menuItems, dish);
@@ -402,6 +606,7 @@
       renderMenuList();
       updateStats();
       closeDishModal();
+      dishImageURL = null; // Réinitialiser après upload
       toast(editingIndex !== null ? "Plat modifié !" : "Plat ajouté !");
     } catch (e) {
       toast("Erreur lors de la sauvegarde", "error");
@@ -500,6 +705,8 @@
   currentUser = await requireAuth("auth.html");
   document.getElementById("userEmail").textContent = currentUser.email;
   await loadData(currentUser.uid);
+  setupRestoUpload();
+  setupDishUpload();
 </script>
 
 </body>

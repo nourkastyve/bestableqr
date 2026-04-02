@@ -22,6 +22,7 @@ export function addDish(menuItems, dish) {
     category:    dish.category?.trim() || "Plats",
     description: dish.description?.trim() || "",
     price:       parseFloat(dish.price) || 0,
+    imageUrl:    dish.imageUrl || null,
     likes:       0
   };
   return [...menuItems, newDish];
@@ -35,7 +36,8 @@ export function updateDish(menuItems, index, updatedDish) {
     name:        updatedDish.name.trim(),
     category:    updatedDish.category?.trim() || "Plats",
     description: updatedDish.description?.trim() || "",
-    price:       parseFloat(updatedDish.price) || 0
+    price:       parseFloat(updatedDish.price) || 0,
+    imageUrl:    updatedDish.imageUrl || updated[index].imageUrl || null
   };
   return updated;
 }

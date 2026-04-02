@@ -144,8 +144,8 @@
     document.getElementById("restoDesc").textContent    = restaurantData.description || "";
     document.getElementById("restoLikes").textContent   = restaurantData.likes       || 0;
 
-    if (restaurantData.imageUrl) {
-      document.getElementById("restoHero").style.backgroundImage = `url('${restaurantData.imageUrl}')`;
+    if (restaurantData.logoUrl) {
+      document.getElementById("restoHero").style.backgroundImage = `url('${restaurantData.logoUrl}')`;
     }
 
     // Like restaurant
@@ -198,6 +198,7 @@
               const liked   = currentUser && hasUserLikedDish(likedDishes, idx, currentUser.uid);
               return `
               <div class="dish-card" style="animation-delay:${items.indexOf(item) * 0.05}s">
+                ${item.imageUrl ? `<div class="dish-image"><img src="${item.imageUrl}" alt="${item.name}"></div>` : ""}
                 <div class="dish-body">
                   <h3 class="dish-name">${item.name}</h3>
                   ${item.description ? `<p class="dish-desc">${item.description}</p>` : ""}
